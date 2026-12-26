@@ -9,7 +9,7 @@ import { planSlices, fixtureBook, venues } from "../dist/index.js";
 
 const id = "12345";
 const responses = {
-  gateio: { id, status: "open" },
+  gateio: { id, status: "cancelled" },
   kucoin: { code: "200000", data: { orderId: id } },
   coinbase: {
     success: true,
@@ -58,6 +58,10 @@ for (const venue of venues)
       for (const method of ["POST", "DELETE"])
         intercept(method, (body, path, headers) => {
           requests.push({ body, path, headers });
+          if (method === "POST" && venue === "gateio")
+            return { id, status: "open" };
+          if (method === "POST" && venue === "binance")
+            return { orderId: Number(id), status: "NEW" };
           return venue === "hyperliquid"
             ? hyperResponse(body)
             : responses[venue];

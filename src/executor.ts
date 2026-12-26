@@ -71,7 +71,7 @@ export async function execute(options: ExecuteOptions = {}) {
   check(total <= caps.session * 1e6, "Rounded session cap exceeded");
   return locked(async (entries, save) => {
     const open = entries.filter(
-      (e) => e.state === "open" || e.state === "pending",
+      (e) => e.state !== "filled" && e.state !== "cancelled",
     );
     check(open.length + batch.length <= caps.open, "Open order cap exceeded");
     const day = today();
@@ -144,8 +144,12 @@ export async function cancel(
       () => false,
     );
     check(accepted, "Cancellation unconfirmed, check venue and journal");
-    entry.state = "cancelled";
+    // Only these SDK responses establish a terminal result. The others
+    // acknowledge the request while the order may still be executable.
+    entry.state = ["gateio", "kraken", "binance", "hyperliquid"].includes(venue)
+      ? "cancelled"
+      : "cancelRequested";
     save();
-    return { live: true, venue, market, orderId, localId };
+    return { live: true, venue, market, orderId, localId, state: entry.state };
   });
 }

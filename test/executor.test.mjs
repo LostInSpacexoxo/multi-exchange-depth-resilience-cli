@@ -105,3 +105,44 @@ test("overlapping executions cannot race the ledger", async (t) => {
   assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
   assert.equal(req.submitted, 1);
 });
+test("asynchronous cancellation acknowledgements still consume open slots", async (t) => {
+  setup(t);
+  nock.cleanAll();
+  process.env.BYBIT_API_KEY = random();
+  process.env.BYBIT_API_SECRET = random();
+  intercept("GET", () => ({
+    retCode: 0,
+    result: { b: [[99, 1000]], a: [[101, 1000]] },
+  }));
+  intercept("POST", () => ({ retCode: 0, result: { orderId: "1234" } }));
+  const opts = { ...options, venues: ["bybit"] };
+  const { receipts } = await execute(opts);
+  const result = await cancel(receipts[0].localId, { live: true });
+  assert.equal(result.state, "cancelRequested");
+  await assert.rejects(execute({ ...opts, slices: caps.open }), /open/i);
+});
+test("a later failure records earlier submissions and stops the batch", async (t) => {
+  setup(t);
+  nock.cleanAll();
+  intercept("GET", () => ({ bids: [[99, 1000]], asks: [[101, 1000]] }));
+  let count = 0;
+  intercept("POST", () =>
+    ++count === 1 ? { orderId: 1, status: "NEW" } : { code: -1 },
+  );
+  await assert.rejects(execute({ ...options, slices: 3 }), /uncertain/);
+  assert.equal(count, 2);
+  const entries = JSON.parse(readFileSync(journal(), "utf8"));
+  assert.deepEqual(
+    entries.map((e) => e.state),
+    ["open", "pending"],
+  );
+  assert.equal(entries[0].orderId, "1");
+});
+test("unavailable depth is reported on preview and blocks live routing", async (t) => {
+  const req = setup(t);
+  const venues = ["binance", "bybit"];
+  const result = await execute({ venues });
+  assert.deepEqual(result.unavailable, ["bybit"]);
+  await assert.rejects(execute({ ...options, venues }), /depth/);
+  assert.equal(req.submitted, 0);
+});

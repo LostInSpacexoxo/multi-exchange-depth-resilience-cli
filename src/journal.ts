@@ -22,7 +22,7 @@ export interface Entry {
   account: string;
   day: string;
   micros: number;
-  state: "pending" | "open" | "filled" | "cancelled";
+  state: "pending" | "open" | "filled" | "cancelled" | "cancelRequested";
   orderId?: string;
 }
 function read(file: string): Entry[] {
@@ -41,7 +41,13 @@ function read(file: string): Entry[] {
           /^\d{4}-\d{2}-\d{2}$/.test(e.day) &&
           Number.isSafeInteger(e.micros) &&
           e.micros > 0 &&
-          ["pending", "open", "filled", "cancelled"].includes(e.state) &&
+          [
+            "pending",
+            "open",
+            "filled",
+            "cancelled",
+            "cancelRequested",
+          ].includes(e.state) &&
           (e.state === "pending"
             ? e.orderId === undefined
             : typeof e.orderId === "string" &&

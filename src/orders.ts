@@ -261,11 +261,13 @@ export async function cancelOrder(
   c: Auth,
 ) {
   switch (venue) {
-    case "gateio":
-      return (
-        (await gate(c).cancelSpotOrder({ order_id: id, currency_pair: symbol }))
-          .id === id
-      );
+    case "gateio": {
+      const r = await gate(c).cancelSpotOrder({
+        order_id: id,
+        currency_pair: symbol,
+      });
+      return r.id === id && r.status === "cancelled";
+    }
     case "kucoin": {
       const r = await kucoin(c).cancelHFOrder({ orderId: id, symbol });
       return String(r.code) === "200000" && r.data.orderId === id;
