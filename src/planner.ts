@@ -79,7 +79,8 @@ export function planSlices(books: readonly Book[], options: PlanOptions = {}) {
         const { slippageUsd } = sweep(book, side, notional);
         return slippageUsd === null ? [] : [{ venue: book.venue, slippageUsd }];
       })
-      .sort((a, b) => a.slippageUsd - b.slippageUsd)[0] ?? null;
+      .sort((a, b) => a.slippageUsd - b.slippageUsd)
+      .at(0) ?? null;
   const orders: Slice[] = [];
   const amount = notional / slices;
   let estimatedSlippageUsd = 0;

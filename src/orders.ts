@@ -100,7 +100,7 @@ function order<const P extends Record<string, unknown>>(
 // Let the SDK populate all client IDs, broker fields and signatures.
 export function limitOrder(
   { venue, market: symbol, side, price, size }: Limit,
-  account = "\$HTX_ACCOUNT_ID",
+  account = "$HTX_ACCOUNT_ID",
 ) {
   const upper = side === "buy" ? "BUY" : "SELL";
   switch (venue) {

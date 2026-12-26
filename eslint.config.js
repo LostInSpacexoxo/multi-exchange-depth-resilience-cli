@@ -9,7 +9,7 @@ export default [
       globals: {
         process: "readonly",
         console: "readonly",
-        Buffer: "readonly",
+        structuredClone: "readonly",
         URL: "readonly",
       },
     },

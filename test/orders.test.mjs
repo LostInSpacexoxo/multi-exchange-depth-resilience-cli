@@ -103,6 +103,7 @@ for (const venue of venues)
           break;
         case "htx":
           assert.match(path, /Signature=/);
+          assert.equal(body.channel_code, "AA8568bd0c");
           assert.match(body["client-order-id"], /^AA8568bd0c/);
           break;
         case "bybit":
